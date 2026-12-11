@@ -12,6 +12,7 @@ module:org.jboss.resteasy.client
 org.jboss.resteasy.client.jaxrs.cache
 org.jboss.resteasy.client.jaxrs.engine
 org.jboss.resteasy.client.jaxrs.engines
+org.jboss.resteasy.client.jaxrs.engines.config
 org.jboss.resteasy.client.jaxrs.internal
 org.jboss.resteasy.client.jaxrs.internal.proxy
 org.jboss.resteasy.client.jaxrs.internal.proxy.extractors

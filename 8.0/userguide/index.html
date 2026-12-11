@@ -529,8 +529,8 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 <div id="header">
 <h1><span class="image"><img src="images/resteasy_logo_200x.png" alt="RESTEasy"></span></h1>
 <div class="details">
-<span id="revnumber">version 8.0.0.Alpha1,</span>
-<span id="revdate">2026-11-09</span>
+<span id="revnumber">version 8.0.0.Alpha2,</span>
+<span id="revdate">2026-12-11</span>
 </div>
 <div id="toc" class="toc2">
 <div id="toctitle">Table of Contents</div>
@@ -717,9 +717,10 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 </li>
 <li><a href="#_async_injection">40. Asynchronous Injection</a>
 <ul class="sectlevel2">
-<li><a href="#_contextinjector_interface">40.1. org.jboss.resteasy.spi.ContextInjector Interface</a></li>
-<li><a href="#_singlefoo_example">40.2. Single&lt;Foo&gt; Example</a></li>
-<li><a href="#_injectory_with_annotations_example">40.3. Async Injector With Annotations Example</a></li>
+<li><a href="#_async_injection_cdi_producer">40.1. Replacing a ContextInjector with a CDI producer</a></li>
+<li><a href="#_contextinjector_interface">40.2. org.jboss.resteasy.spi.ContextInjector Interface</a></li>
+<li><a href="#_singlefoo_example">40.3. Single&lt;Foo&gt; Example</a></li>
+<li><a href="#_injectory_with_annotations_example">40.4. Async Injector With Annotations Example</a></li>
 </ul>
 </li>
 <li><a href="#_reactive">41. Reactive programming support</a>
@@ -796,16 +797,20 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 <li><a href="#_default_scopes">53.2. Default scopes</a></li>
 <li><a href="#_constructor_injection">53.3. Constructor Injection</a></li>
 <li><a href="#_parameter_injection_with_cdi_qualifiers">53.4. Parameter Injection with CDI Qualifiers</a></li>
-<li><a href="#_configuration_within_wildfly">53.5. Configuration within WildFly</a></li>
-<li><a href="#_configuration_with_different_distributions">53.6. Configuration with different distributions</a></li>
+<li><a href="#_cdi_members_without_inject">53.5. Members without <code>@Inject</code></a></li>
+<li><a href="#_client_providers">53.6. Client providers</a></li>
+<li><a href="#_configuration_within_wildfly">53.7. Configuration within WildFly</a></li>
+<li><a href="#_configuration_with_different_distributions">53.8. Configuration with different distributions</a></li>
 </ul>
 </li>
 <li><a href="#_resteasy_client_framework">54. RESTEasy Client API</a>
 <ul class="sectlevel2">
 <li><a href="#_jakarta_restful_web_services_client_api">54.1. Jakarta RESTful Web Services Client API</a></li>
 <li><a href="#_client_proxies">54.2. RESTEasy Proxy Framework</a></li>
-<li><a href="#_transport_layer">54.3. Apache HTTP Client 4.x and other backends</a></li>
-<li><a href="#_client_utilities">54.4. Client Utilities</a></li>
+<li><a href="#_transport_layer">54.3. HTTP Client Engines</a></li>
+<li><a href="#_java_http_client_engine">54.4. Java HTTP Client Engine</a></li>
+<li><a href="#_apache_http_client_engine_deprecated">54.5. Apache HTTP Client Engine (Deprecated)</a></li>
+<li><a href="#_client_utilities">54.6. Client Utilities</a></li>
 </ul>
 </li>
 <li><a href="#_microprofile_rest_client">55. MicroProfile Rest Client</a>
@@ -863,9 +868,10 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 <li><a href="#_migration_8_deployment_failures">63.1. Changes that fail the deployment</a></li>
 <li><a href="#_migration_8_scopes">63.2. Default scopes and warnings</a></li>
 <li><a href="#_migration_8_behavior">63.3. Behavior changes</a></li>
-<li><a href="#_migration_8_configuration">63.4. Configuration</a></li>
-<li><a href="#_migration_8_requirements">63.5. Requirements</a></li>
-<li><a href="#_migration_8_spi">63.6. Changes for integrations</a></li>
+<li><a href="#_migration_8_client">63.4. Client</a></li>
+<li><a href="#_migration_8_configuration">63.5. Configuration</a></li>
+<li><a href="#_migration_8_requirements">63.6. Requirements</a></li>
+<li><a href="#_migration_8_spi">63.7. Changes for integrations</a></li>
 </ul>
 </li>
 <li><a href="#_migration_from_older_versions">64. Migration from older versions</a>
@@ -891,7 +897,7 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-This version, 8.0.0.Alpha1, of RESTEasy supports <a href="https://jakarta.ee/specifications/restful-ws/5.0/jakarta-restful-ws-spec-5.0" target="_blank" rel="noopener">Jakarta RESTful Web Services 5.0</a>.
+This version, 8.0.0.Alpha2, of RESTEasy supports <a href="https://jakarta.ee/specifications/restful-ws/5.0/jakarta-restful-ws-spec-5.0" target="_blank" rel="noopener">Jakarta RESTful Web Services 5.0</a>.
 </td>
 </tr>
 </table>
@@ -1231,6 +1237,21 @@ Please note for versions 6.2.15.Final and 7.0.1.Final the <code>groupId</code> f
 </tr>
 </table>
 </div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+The RESTEasy channel is required, not optional. The feature pack defines only the modules whose content
+differs from the ones WildFly ships; every other module is inherited from <code>wildfly-ee-galleon-pack</code> and takes its
+artifact versions from that feature pack. Provisioning without the <code>resteasy-8.0</code> manifest
+therefore installs WildFly&#8217;s RESTEasy rather than this one, and does so without any error or warning.
+</td>
+</tr>
+</table>
+</div>
 </div>
 </div>
 <div class="sect2">
@@ -1309,17 +1330,17 @@ We strongly suggest that you use Maven to build your WAR files as RESTEasy is sp
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-core<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span>
 <span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-client<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span>
 <span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-jaxb-provider<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -1328,7 +1349,7 @@ We strongly suggest that you use Maven to build your WAR files as RESTEasy is sp
 </div>
 <div class="paragraph">
 <p>If not using Maven, include the necessary jars by hand.
-If downloading RESTEasy (from <a href="https://resteasy.dev/downloads.html" class="bare">https://resteasy.dev/downloads.html</a>, for example) you will get a file, resteasy-8.0.0.Alpha1-all.zip.
+If downloading RESTEasy (from <a href="https://resteasy.dev/downloads.html" class="bare">https://resteasy.dev/downloads.html</a>, for example) you will get a file, resteasy-8.0.0.Alpha2-all.zip.
 Unzip the file. The resulting directory will contain a lib/ directory that contains the libraries needed by RESTEasy.
 Copy these, as needed, into your /WEB-INF/lib directory.
 Place your Jakarta RESTful Web Services annotated class resources and providers within one or more jars within /WEB-INF/lib or your raw class files within /WEB-INF/classes.</p>
@@ -1348,7 +1369,7 @@ Add this artifact dependency to your project&#8217;s pom.xml file so the JAR fil
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-servlet-initializer<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -1936,8 +1957,8 @@ value returned by <code>ConfigurationFactory.priority()</code>. Smaller numbers 
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">resteasy.role.based.security</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">false</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Enables role based security. See <a href="#_securing_jakarta_rest_and_resteasy">Securing Jakarta RESTful Web Services and RESTEasy</a> for more details.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">true</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enables role based security, so that <code>@RolesAllowed</code>, <code>@PermitAll</code> and <code>@DenyAll</code> are enforced. Set to <code>false</code> to turn it off. See <a href="#_securing_jakarta_rest_and_resteasy">Securing Jakarta RESTful Web Services and RESTEasy</a> for more details.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">resteasy.document.expand.entity.references</p></td>
@@ -2182,7 +2203,7 @@ resteasy-core and resteasy-client. You can access them by way of maven:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-client<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -2703,7 +2724,7 @@ For example, you can have Atom links for the root response entity, and also for 
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">org.jboss.resteasy</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">resteasy-links</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">8.0.0.Alpha1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8.0.0.Alpha2</p></td>
 </tr>
 </tbody>
 </table>
@@ -3779,35 +3800,84 @@ values will be encoded.</p>
 <div class="sect1">
 <h2 id="_context"><a class="anchor" href="#_context"></a>17. @Context</h2>
 <div class="sectionbody">
-<div class="admonitionblock warning">
+<div class="paragraph">
+<p>The <code>@Context</code> annotation injects the context types, such as <code>UriInfo</code>, that RESTEasy manages for the current request.</p>
+</div>
+<div class="paragraph">
+<p>In an environment with CDI, <code>@Context</code> is a CDI qualifier. Inject a context type with <code>@Inject</code>, with or without
+<code>@Context</code>: <code>@Inject UriInfo</code> and <code>@Inject @Context UriInfo</code> inject the same instance. If a field, setter method or
+constructor of a component uses <code>@Context</code> without <code>@Inject</code>, RESTEasy adds <code>@Inject</code>, see <a href="#_cdi">CDI Integration</a>.</p>
+</div>
+<div class="paragraph">
+<p>Use <code>@Inject @Context</code> for the Servlet types, so that CDI injects the instance that RESTEasy manages. Without
+<code>@Context</code>, CDI can resolve another bean of the same type, for example a servlet class, which is a bean of type
+<code>ServletConfig</code>. Use <code>@Inject @Context Application</code> to inject the deployed <code>Application</code>, and <code>@Inject MyApplication</code> to
+inject your own subclass.</p>
+</div>
+<div class="paragraph">
+<p>Without CDI, <code>@Context</code> injects the context types into fields, setter methods, constructor parameters and resource
+method parameters.</p>
+</div>
+<div class="admonitionblock note">
 <table>
 <tr>
 <td class="icon">
-<i class="fa icon-warning" title="Warning"></i>
+<i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-Support for <code>@Context</code> inject has been
-<a href="https://jakarta.ee/specifications/restful-ws/3.1/jakarta-restful-ws-spec-3.1.html#context-injection" target="_blank" rel="noopener">deprecated</a>.
-RESTEasy supports using the <code>@Inject</code> annotation on instance variables. Support for method and constructor injection
-will be available in a future release.
+The Jakarta RESTful Web Services 5.0 API milestone that RESTEasy uses still deprecates <code>@Context</code> for removal and does not declare
+it a qualifier, so your compiler reports a deprecation warning. RESTEasy registers <code>@Context</code> as a qualifier itself. The
+specification change that makes <code>@Context</code> a qualifier and removes the deprecation is in
+<a href="https://github.com/jakartaee/rest/pull/1367" target="_blank" rel="noopener">jakartaee/rest#1367</a>.
 </td>
 </tr>
 </table>
 </div>
 <div class="paragraph">
-<p>The <code>@Context</code> annotation allows the injection of instances of the following types:</p>
+<p>The context types are:</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
+<p><code>jakarta.ws.rs.core.Application</code></p>
+</li>
+<li>
+<p><code>jakarta.ws.rs.core.Configuration</code></p>
+</li>
+<li>
 <p><code>jakarta.ws.rs.core.HttpHeaders</code></p>
+</li>
+<li>
+<p><code>jakarta.ws.rs.core.Request</code></p>
+</li>
+<li>
+<p><code>jakarta.ws.rs.core.SecurityContext</code></p>
 </li>
 <li>
 <p><code>jakarta.ws.rs.core.UriInfo</code></p>
 </li>
 <li>
-<p><code>jakarta.ws.rs.core.Request</code></p>
+<p><code>jakarta.ws.rs.container.ResourceContext</code></p>
 </li>
+<li>
+<p><code>jakarta.ws.rs.container.ResourceInfo</code></p>
+</li>
+<li>
+<p><code>jakarta.ws.rs.ext.Providers</code></p>
+</li>
+<li>
+<p><code>jakarta.ws.rs.sse.Sse</code></p>
+</li>
+<li>
+<p><code>org.jboss.resteasy.spi.HttpRequest</code></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>In a Servlet container, the context types also include:</p>
+</div>
+<div class="ulist">
+<ul>
 <li>
 <p><code>jakarta.servlet.http.HttpServletRequest</code></p>
 </li>
@@ -3819,9 +3889,6 @@ will be available in a future release.
 </li>
 <li>
 <p><code>jakarta.servlet.ServletContext</code></p>
-</li>
-<li>
-<p><code>jakarta.ws.rs.core.SecurityContext</code></p>
 </li>
 </ul>
 </div>
@@ -5737,7 +5804,7 @@ a <code>jakarta.ws.rs.ext.ContextResolver</code> for the <code>ObjectMapper</cod
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
    <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
    <span class="tag">&lt;artifactId&gt;</span>resteasy-jackson2-provider<span class="tag">&lt;/artifactId&gt;</span>
-   <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+   <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -6052,7 +6119,7 @@ RESTEasy&#8217;s provider is provided by default in WildFly. If using another se
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
    <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
    <span class="tag">&lt;artifactId&gt;</span>resteasy-json-p-provider<span class="tag">&lt;/artifactId&gt;</span>
-   <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+   <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -7243,7 +7310,7 @@ For example, add the RESTEasy Jackson2 Provider into the project&#8217;s depende
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-jackson2-provider<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -9915,6 +9982,57 @@ If the relevant configuration properties are configured in web.xml, it would loo
 <div class="sect1">
 <h2 id="_async_injection"><a class="anchor" href="#_async_injection"></a>40. Asynchronous Injection</h2>
 <div class="sectionbody">
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+<code>ContextInjector</code> is deprecated for removal. Use a CDI producer method instead, see
+<a href="#_async_injection_cdi_producer">Replacing a ContextInjector with a CDI producer</a>. RESTEasy does not resolve an asynchronous <code>ContextInjector</code> for the fields and setter
+methods of a component that CDI creates, so such a field or setter method is not injected. Resources and providers are
+CDI beans in RESTEasy 8.
+</td>
+</tr>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_async_injection_cdi_producer"><a class="anchor" href="#_async_injection_cdi_producer"></a>40.1. Replacing a ContextInjector with a CDI producer</h3>
+<div class="paragraph">
+<p>Produce the type with a CDI producer method and inject it with <code>@Inject</code>. To keep the response asynchronous, inject the
+<code>CompletionStage</code> and return a <code>CompletionStage</code> from the resource method:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="java"><span class="annotation">@ApplicationScoped</span>
+<span class="directive">public</span> <span class="type">class</span> <span class="class">FooProducer</span> {
+
+    <span class="annotation">@Produces</span>
+    <span class="annotation">@Dependent</span>
+    <span class="directive">public</span> CompletionStage&lt;Foo&gt; foo() {
+        <span class="keyword">return</span> CompletableFuture.supplyAsync(() -&gt; <span class="keyword">new</span> Foo(<span class="string"><span class="delimiter">&quot;</span><span class="content">made it</span><span class="delimiter">&quot;</span></span>));
+    }
+}
+
+<span class="annotation">@Path</span>(<span class="string"><span class="delimiter">&quot;</span><span class="content">/foo</span><span class="delimiter">&quot;</span></span>)
+<span class="directive">public</span> <span class="type">class</span> <span class="class">FooResource</span> {
+
+    <span class="annotation">@Inject</span>
+    CompletionStage&lt;Foo&gt; foo;
+
+    <span class="annotation">@GET</span>
+    <span class="directive">public</span> CompletionStage&lt;<span class="predefined-type">String</span>&gt; get() {
+        <span class="keyword">return</span> foo.thenApply(Foo::getValue);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Unlike a <code>ContextInjector</code>, the producer does not delay the invocation of the resource method until the value is
+resolved. The resource method composes the <code>CompletionStage</code> instead. If the value is available synchronously, produce
+<code>Foo</code> itself and inject <code>Foo</code>.</p>
+</div>
 <div class="paragraph">
 <p>Pluggable Asynchronous Injection, also referred to as Asynch Injection, is a feature that allows users to create custom injectable asynchronous types.
 For example, it is possible to declare an injector for <code>Single&lt;Foo&gt;</code> and inject it into an endpoint as a class variable
@@ -9927,8 +10045,9 @@ manner.</p>
 creation and resource method invocation. It is not enabled at points where the API does not allow for suspending the
 request, for example on <code>ResourceContext.getResource(Foo.class)</code>.</p>
 </div>
+</div>
 <div class="sect2">
-<h3 id="_contextinjector_interface"><a class="anchor" href="#_contextinjector_interface"></a>40.1. org.jboss.resteasy.spi.ContextInjector Interface</h3>
+<h3 id="_contextinjector_interface"><a class="anchor" href="#_contextinjector_interface"></a>40.2. org.jboss.resteasy.spi.ContextInjector Interface</h3>
 <div class="paragraph">
 <p>The <code>org.jboss.resteasy.spi.ContextInjector</code> interface must be implemented on any custom async injector object.
 The implementation class must be annotated with the <code>@Provider</code> annotation.</p>
@@ -9964,7 +10083,7 @@ The implementation class must be annotated with the <code>@Provider</code> annot
 </div>
 </div>
 <div class="sect2">
-<h3 id="_singlefoo_example"><a class="anchor" href="#_singlefoo_example"></a>40.2. Single&lt;Foo&gt; Example</h3>
+<h3 id="_singlefoo_example"><a class="anchor" href="#_singlefoo_example"></a>40.3. Single&lt;Foo&gt; Example</h3>
 <div class="listingblock">
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="java"><span class="keyword">package</span> <span class="namespace">my.test</span>;
@@ -10006,7 +10125,7 @@ The implementation class must be annotated with the <code>@Provider</code> annot
 </div>
 </div>
 <div class="sect2">
-<h3 id="_injectory_with_annotations_example"><a class="anchor" href="#_injectory_with_annotations_example"></a>40.3. Async Injector With Annotations Example</h3>
+<h3 id="_injectory_with_annotations_example"><a class="anchor" href="#_injectory_with_annotations_example"></a>40.4. Async Injector With Annotations Example</h3>
 <div class="paragraph">
 <p>A convenience interface to provide annotation parameter designators</p>
 </div>
@@ -11728,7 +11847,7 @@ The <code>HttpContext</code> attributes are available by injecting an <code>org.
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-jdk-http<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -11944,18 +12063,21 @@ Some general security constraint elements will still need to be declared in web.
 </div>
 <div class="paragraph">
 <p>RESTEasy supports the <code>@RolesAllowed</code>, <code>@PermitAll</code> and <code>@DenyAll</code> annotations on Jakarta RESTful Web Services methods.
-By default, RESTEasy does not recognize these annotations.
-RESTEasy must be configured to turn on role-based security by setting the appropriate parameter.
-The code fragment below show how to enable security.</p>
+Role-based security is enabled by default, so these annotations are enforced without any additional configuration.
+Setting the <code>resteasy.role.based.security</code> parameter to <code>false</code> turns it off.
+If it is turned off and RESTEasy finds one of these annotations on a resource class, it logs the warning <code>RESTEASY002430</code> once, because the annotations are then ignored.
+The code fragment below shows how to disable role-based security.</p>
 </div>
-<div class="admonitionblock important">
+<div class="admonitionblock note">
 <table>
 <tr>
 <td class="icon">
-<i class="fa icon-important" title="Important"></i>
+<i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-Do not turn on this switch if using Jakarta Enterprise Beans.  The Jakarta Enterprise Beans container will provide this functionality instead of RESTEasy.
+If a resource is also an Jakarta Enterprise Beans bean, both the Jakarta Enterprise Beans container and RESTEasy check the annotations.
+Both checks use the same security identity, so the outcome is the same: a caller without the required role is rejected by RESTEasy before the bean is invoked.
+Set <code>resteasy.role.based.security</code> to <code>false</code> if the Jakarta Enterprise Beans container should be the only component enforcing the annotations.
 </td>
 </tr>
 </table>
@@ -11965,7 +12087,7 @@ Do not turn on this switch if using Jakarta Enterprise Beans.  The Jakarta Enter
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;web-app&gt;</span>
    <span class="tag">&lt;context-param&gt;</span>
       <span class="tag">&lt;param-name&gt;</span>resteasy.role.based.security<span class="tag">&lt;/param-name&gt;</span>
-      <span class="tag">&lt;param-value&gt;</span>true<span class="tag">&lt;/param-value&gt;</span>
+      <span class="tag">&lt;param-value&gt;</span>false<span class="tag">&lt;/param-value&gt;</span>
    <span class="tag">&lt;/context-param&gt;</span>
 <span class="tag">&lt;/web-app&gt;</span></code></pre>
 </div>
@@ -11981,7 +12103,7 @@ A security constraint that permits all of those roles access to every URL handle
 <p>RESTEasy performs authorization by checking the method annotations.
 If a method is annotated with @RolesAllowed.
 It calls HttpServletRequest.isUserInRole.
-If one of the @RolesAllowed passes, the request is processed, otherwise, a response is returned with a 401 (Unauthorized) response code.</p>
+If one of the @RolesAllowed passes, the request is processed, otherwise, a response is returned with a 403 (Forbidden) response code.</p>
 </div>
 <div class="paragraph">
 <p>Here is an example of a modified RESTEasy WAR file.
@@ -12257,7 +12379,7 @@ It also allows the user to plug in their own mechanism to discover keys.</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-crypto<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -12685,7 +12807,7 @@ RESTEasy allows you to easily encrypt and/or sign an email message using the S/M
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-crypto<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -13536,12 +13658,12 @@ The Spring context configuration data is used to wire Spring into Undertow.</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
   <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
   <span class="tag">&lt;artifactId&gt;</span>resteasy-undertow<span class="tag">&lt;/artifactId&gt;</span>
-  <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+  <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span>
 <span class="tag">&lt;dependency&gt;</span>
   <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
   <span class="tag">&lt;artifactId&gt;</span>resteasy-undertow-spring<span class="tag">&lt;/artifactId&gt;</span>
-  <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+  <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -13811,37 +13933,61 @@ If a managed instance is not available for some reason (the class is placed in a
 <div class="sect2">
 <h3 id="_default_scopes"><a class="anchor" href="#_default_scopes"></a>53.2. Default scopes</h3>
 <div class="paragraph">
-<p>A CDI bean that does not explicitly define a scope is <code>@Dependent</code> scoped by default.
-This pseudo scope means that the bean adapts to the lifecycle of the bean it is injected into.
-Normal scopes (request, session, application) are more suitable for Jakarta RESTful Web Services components as they designate component&#8217;s lifecycle boundaries explicitly.
-Therefore, the resteasy-cdi module alters the default scoping in the following way:</p>
+<p>A component that does not declare a scope gets the default scope of its kind, which RESTEasy adds to the class. The
+same defaults apply to components without <code>@Path</code>, <code>@Provider</code> or <code>@ApplicationPath</code>:</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p>If a Jakarta RESTful Web Services root resource does not define a scope explicitly, it is bound to the Request scope.</p>
-</li>
-<li>
-<p>If a Jakarta RESTful Web Services Provider or <code>jakarta.ws.rs.Application</code> subclass does not define a scope explicitly, it is bound to the Application scope.</p>
-</li>
-</ul>
-</div>
-<div class="admonitionblock warning">
-<table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
 <tr>
-<td class="icon">
-<i class="fa icon-warning" title="Warning"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>Since the scope of all beans that do not declare a scope is modified by resteasy-cdi, this affects session beans as well.
-As a result, a conflict occurs if the scope of a stateless session bean or singleton is changed automatically as the spec prohibits these components to be @RequestScoped.
-Therefore, you need to explicitly define a scope when using stateless session beans or singletons.
-This requirement is likely to be removed in future releases.</p>
-</div>
-</td>
+<th class="tableblock halign-left valign-top">Component</th>
+<th class="tableblock halign-left valign-top">Default scope</th>
 </tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resource</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>@RequestScoped</code>. <code>@Dependent</code> if the class cannot be proxied, for example a <code>final</code> class, or if it declares type
+variables.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Provider</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>@ApplicationScoped</code>. <code>@Singleton</code> if the class cannot be proxied. <code>@Dependent</code> if it declares type variables, and
+RESTEasy still creates one instance of the provider.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Application</code> subclass</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>@ApplicationScoped</code>. <code>@Singleton</code> if the class cannot be proxied. <code>@Dependent</code> if it declares type variables.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resource which is also a provider or an <code>Application</code> subclass</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>@ApplicationScoped</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Stateless or singleton session bean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>@Dependent</code>, because CDI allows no other scope on a stateless session bean. A singleton session bean can declare
+<code>@ApplicationScoped</code>.</p></td>
+</tr>
+</tbody>
 </table>
+<div class="paragraph">
+<p>If a resource cannot be proxied or declares type variables, or a provider cannot be proxied, RESTEasy uses the
+<code>@Dependent</code> or <code>@Singleton</code> scope from the table above and logs a warning. To avoid the warning, declare that scope on
+the class.</p>
+</div>
+<div class="paragraph">
+<p>RESTEasy creates a provider whose bean is <code>@Dependent</code> once for each deployment, and destroys it, including its
+<code>@PreDestroy</code> method, when the deployment stops.</p>
+</div>
+<div class="paragraph">
+<p>RESTEasy recognizes a scope or stereotype by the <code>@NormalScope</code>, <code>@Scope</code> or <code>@Stereotype</code> annotation on its
+annotation type. It does not recognize one that a portable extension registers with <code>BeforeBeanDiscovery.addScope</code> or
+<code>addStereotype</code>, and adds the default scope anyway. With such a scope, the class has two scopes and fails the
+deployment. With such a stereotype, the default scope replaces the scope of the stereotype. Declare the default scope
+yourself, or annotate the annotation type.</p>
 </div>
 </div>
 <div class="sect2">
@@ -13930,6 +14076,11 @@ Using <code>protected</code> or package-private constructors follows CDI best pr
 <p>Jakarta RESTful Web Services parameter annotations (<code>@PathParam</code>, <code>@QueryParam</code>, <code>@HeaderParam</code>, <code>@MatrixParam</code>, <code>@CookieParam</code>,
 <code>@FormParam</code>, and <code>@BeanParam</code>) are registered as CDI qualifiers by RESTEasy. This allows parameter values to be
 injected directly via CDI without requiring a no-arg constructor at all.</p>
+</div>
+<div class="paragraph">
+<p>RESTEasy does not support an injected parameter whose type is an array of a type variable, such as a <code>T[]</code> field in a
+generic superclass. If you inject one, the deployment fails with an unsatisfied dependency. Declare the array type in
+the subclass instead, for example <code>Long[]</code>.</p>
 </div>
 <div class="sect3">
 <h4 id="_constructor_parameter_injection"><a class="anchor" href="#_constructor_parameter_injection"></a>53.4.1. Constructor Parameter Injection</h4>
@@ -14081,13 +14232,101 @@ as standard Jakarta RESTful Web Services parameter handling (see the Jakarta RES
 </div>
 </div>
 <div class="sect2">
-<h3 id="_configuration_within_wildfly"><a class="anchor" href="#_configuration_within_wildfly"></a>53.5. Configuration within WildFly</h3>
+<h3 id="_cdi_members_without_inject"><a class="anchor" href="#_cdi_members_without_inject"></a>53.5. Members without <code>@Inject</code></h3>
+<div class="paragraph">
+<p>Components that use <code>@Context</code> or a parameter annotation without <code>@Inject</code> keep working when CDI manages them. RESTEasy
+adds <code>@Inject</code> to these members when CDI discovers the class, so CDI injects them. However, it is suggested you add
+<code>@Inject</code> to remain portable.</p>
+</div>
+<div class="paragraph">
+<p>RESTEasy adds <code>@Inject</code> in the following cases:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Member</th>
+<th class="tableblock halign-left valign-top">Class</th>
+<th class="tableblock halign-left valign-top">Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field or setter method</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resource, provider or <code>Application</code> subclass</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The member is annotated with <code>@Context</code>, and its type is a context type.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Field or method</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resource, or a <code>@BeanParam</code> class that is not a bean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The member is annotated with a parameter annotation, such as <code>@QueryParam</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Constructor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resource, provider, or a <code>@BeanParam</code> class that is not a bean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No constructor is annotated with <code>@Inject</code>. RESTEasy adds <code>@Inject</code> to the public constructor with the most
+parameters, of the constructors whose parameters can all be injected. A parameter can be injected if it is annotated
+with <code>@Context</code> and its type is a context type. The parameter of a resource can also be annotated with a parameter
+annotation, and the parameter of a <code>@BeanParam</code> class with a parameter annotation other than <code>@BeanParam</code>. If two
+constructors have the most parameters, RESTEasy logs a warning and always chooses the same one. Declare <code>@Inject</code> on
+the constructor to use instead. RESTEasy does not add <code>@Inject</code> to a constructor of an <code>Application</code> subclass.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The context types are <code>Application</code>, <code>Configuration</code>, <code>HttpHeaders</code>, <code>Providers</code>, <code>Request</code>, <code>ResourceContext</code>,
+<code>ResourceInfo</code>, <code>SecurityContext</code>, <code>Sse</code>, <code>UriInfo</code> and <code>org.jboss.resteasy.spi.HttpRequest</code>, and, in a Servlet
+container, <code>HttpServletRequest</code>, <code>HttpServletResponse</code>, <code>ServletConfig</code> and <code>ServletContext</code>.</p>
+</div>
+<div class="paragraph">
+<p>If a class or one of its superclasses declares <code>@Inject</code> on any field, method or constructor, RESTEasy adds <code>@Inject</code>
+to none of its members and logs a warning naming the <code>@Context</code> and parameter-annotated members without <code>@Inject</code>.
+RESTEasy injects those members itself, not through CDI. Add <code>@Inject</code> to the members CDI should inject.</p>
+</div>
+<div class="paragraph">
+<p>If such a class has neither a constructor without parameters nor a constructor annotated with <code>@Inject</code>, CDI cannot
+create it, and the deployment fails. Annotate the constructor CDI should use with <code>@Inject</code>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_client_providers"><a class="anchor" href="#_client_providers"></a>53.6. Client providers</h3>
+<div class="paragraph">
+<p>RESTEasy creates a provider class you register on a client, such as <code>client.register(LoggingFilter.class)</code>, itself and
+not through CDI, so CDI does not inject it. To use a CDI bean as a client provider, inject the bean and register the
+instance. Use a bean which lives at least as long as the client, such as an <code>@ApplicationScoped</code> bean. A client may
+call the provider from another thread or after the request completes, where a <code>@RequestScoped</code> bean is not available.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="java"><span class="annotation">@ApplicationScoped</span>
+<span class="directive">public</span> <span class="type">class</span> <span class="class">LoggingFilter</span> <span class="directive">implements</span> ClientRequestFilter {
+    <span class="comment">// ...</span>
+}
+
+<span class="comment">// In a bean which uses the client</span>
+<span class="annotation">@Inject</span>
+LoggingFilter filter;
+
+<span class="directive">public</span> <span class="predefined-type">String</span> fetch() {
+    <span class="keyword">try</span> (Client client = ClientBuilder.newClient().register(filter)) {
+        <span class="keyword">return</span> client.target(<span class="string"><span class="delimiter">&quot;</span><span class="content">https://example.com/items</span><span class="delimiter">&quot;</span></span>).request().get(<span class="predefined-type">String</span>.class);
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_configuration_within_wildfly"><a class="anchor" href="#_configuration_within_wildfly"></a>53.7. Configuration within WildFly</h3>
 <div class="paragraph">
 <p>CDI integration is provided with no additional configuration with WildFly.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_configuration_with_different_distributions"><a class="anchor" href="#_configuration_with_different_distributions"></a>53.6. Configuration with different distributions</h3>
+<h3 id="_configuration_with_different_distributions"><a class="anchor" href="#_configuration_with_different_distributions"></a>53.8. Configuration with different distributions</h3>
 <div class="paragraph">
 <p>Provided there is an existing RESTEasy application, all that needs to be done is to add the resteasy-cdi jar into the project&#8217;s <code>WEB-INF/lib</code> directory.
 When using maven, this can be achieved by defining the following dependency.</p>
@@ -14194,8 +14433,7 @@ request.setChunked(b);</code></pre>
 </td>
 <td class="content">
 The ability to send in chunked mode depends on the underlying transport layer; in particular, it depends on which implementation of <code>org.jboss.resteasy.client.jaxrs.ClientHttpEngine</code> is being used.
-Currently, only the default implementation, <code>ApacheHttpClient43Engine</code>, supports chunked mode.
-See Section <a href="#_transport_layer">Apache HTTP Client 4.x and other backends</a> for more information.
+Both the Java HTTP Client engine and Apache HTTP Client engines support chunked mode. See Section <a href="#_transport_layer">HTTP Client Engines</a> for more information.
 </td>
 </tr>
 </table>
@@ -14608,7 +14846,12 @@ In this scenario, just have the Jakarta RESTful Web Services services implement 
 </div>
 </div>
 <div class="sect2">
-<h3 id="_transport_layer"><a class="anchor" href="#_transport_layer"></a>54.3. Apache HTTP Client 4.x and other backends</h3>
+<h3 id="_transport_layer"><a class="anchor" href="#_transport_layer"></a>54.3. HTTP Client Engines</h3>
+<div class="paragraph">
+<p>The client sends each request through a <code>ClientHttpEngine</code>. By default, RESTEasy uses the Java HTTP Client,
+<code>java.net.http.HttpClient</code>. You can use another engine when you need settings the Java HTTP Client does not offer,
+see <a href="#_using_another_engine">Using another engine</a>.</p>
+</div>
 <div class="admonitionblock warning">
 <table>
 <tr>
@@ -14617,20 +14860,464 @@ In this scenario, just have the Jakarta RESTful Web Services services implement 
 </td>
 <td class="content">
 <div class="paragraph">
-<p>The Apache HTTP Client support is deprecated in RESTEasy. The exposed API&#8217;s will eventually be removed. However, it&#8217;s
-still the default client implementation as we prepare for a replacement backing HTTP client.</p>
+<p>The Apache HTTP Client 4 engines are deprecated and will be removed. RESTEasy does not use them unless you configure
+them.</p>
 </div>
 </td>
 </tr>
 </table>
 </div>
+</div>
+<div class="sect2">
+<h3 id="_java_http_client_engine"><a class="anchor" href="#_java_http_client_engine"></a>54.4. Java HTTP Client Engine</h3>
 <div class="paragraph">
-<p>Network communication between the client and server is handled by default in RESTEasy.
-The interface between the RESTEasy Client Framework and the network is defined by RESTEasy&#8217;s <code>ClientHttpEngine</code> interface.
+<p>The default engine needs no dependency besides <code>resteasy-client</code> and no configuration.</p>
+</div>
+<div class="sect3">
+<h4 id="_features"><a class="anchor" href="#_features"></a>54.4.1. Features</h4>
+<div class="ulist">
+<ul>
+<li>
+<p>HTTP/1.1, and HTTP/2 over TLS, negotiated with ALPN. Unless you set <code>dev.resteasy.client.engine.http.version</code>,
+requests to <code>http</code> URIs use HTTP/1.1, so the client does not try a cleartext HTTP/2 upgrade. A chunked request, set
+with <code>setChunked(true)</code>, has no <code>Content-Length</code> header. Over HTTP/1.1 the engine sends it with
+<code>Transfer-Encoding: chunked</code>. Over HTTP/2 the engine streams the entity without a
+<code>Transfer-Encoding</code> header, because HTTP/2 does not allow one.</p>
+</li>
+<li>
+<p>Synchronous and asynchronous requests. If you cancel the <code>Future</code> of an asynchronous request, the engine cancels the
+HTTP exchange. The <code>HttpClient</code> runs its I/O on its own threads, so no thread of the client executor waits while a
+request is on the network. A synchronous request sent from a thread of a bounded executor, such as a
+<code>ManagedExecutorService</code>, does not wait for a free thread of that executor.</p>
+<div class="paragraph">
+<p>An asynchronous request uses the client executor, set with <code>ClientBuilder.executorService(&#8230;&#8203;)</code>, twice. A task runs the
+request filters before the request is sent. When the response arrives, a second task runs the response filters, the
+<code>MessageBodyReader</code> and the <code>InvocationCallback</code>. Do not block a thread of the client executor while you wait for the
+result of an asynchronous request. For example, with a single-thread executor, a task calls <code>Future.get()</code> on a request
+that is on the network and takes the only thread. Then the response arrives, its task waits for that thread, and the
+request never completes.</p>
+</div>
+<div class="paragraph">
+<p>Both tasks see the context of the thread that sends the asynchronous request. The client captures each <code>ThreadContext</code>
+once, on that thread. Then each task pushes the captured context before it runs, and resets it when it ends. The second
+task starts only after the first task has reset the context. So for each asynchronous request, a <code>ThreadContext</code> sees
+one <code>capture()</code> and two pairs of <code>push()</code> and <code>reset()</code>.</p>
+</div>
+</li>
+<li>
+<p>Connection pooling and keep-alive. Each <code>Client</code> has its own connection pool. The engine does not limit the number of
+open connections. Over HTTP/1.1, each request in flight uses its own connection, so 100 asynchronous requests to one
+host open up to 100 connections. To limit them, limit the requests your application sends at the same time, or use
+another engine, see <a href="#_using_another_engine">Using another engine</a>.</p>
+</li>
+<li>
+<p>A <code>HostnameVerifier</code> set with <code>ClientBuilder.hostnameVerifier(&#8230;&#8203;)</code>. Without one, the engine uses the Java HTTP Client&#8217;s
+HTTPS hostname verification.</p>
+</li>
+<li>
+<p>An <code>SSLContext</code> for each target from a <code>ClientConfigProvider</code>, see <a href="#_java_http_client_per_uri_ssl">Per-URI SSL contexts</a>.</p>
+</li>
+<li>
+<p>Cookies, if you call <code>ResteasyClientBuilder.enableCookieManagement()</code>. The engine sends each cookie in the
+<code>name=value</code> form of RFC 6265, without <code>$Version</code>, <code>$Path</code> or <code>$Domain</code> attributes. This includes a cookie the server
+set with a <code>Version</code> attribute, or with a <code>Max-Age</code> attribute and no <code>Expires</code> attribute.</p>
+</li>
+<li>
+<p>An HTTP proxy, set with <code>ResteasyClientBuilder.defaultProxy(&#8230;&#8203;)</code> or the <code>org.jboss.resteasy.jaxrs.client.proxy.host</code>
+and <code>org.jboss.resteasy.jaxrs.client.proxy.port</code> properties. If you set no port, the engine uses port 80.</p>
+</li>
+<li>
+<p>Redirects, if you call <code>ResteasyClientBuilder.setFollowRedirects(true)</code> or set the
+<code>dev.resteasy.client.follow.redirects</code> property to <code>true</code>. The engine does not follow a redirect from <code>https</code> to
+<code>http</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The engine writes a request entity to memory before it sends the request. If the entity is larger than the
+<code>dev.resteasy.entity.memory.threshold</code> option (5 MB by default), the engine writes it to a temporary file instead, and
+deletes the file when the request completes. Because the entity is kept, the engine can send the entity again on a
+<code>307</code> or <code>308</code> redirect, and it sends a <code>Content-Length</code> header unless the request is chunked.</p>
+</div>
+<div class="paragraph">
+<p>The engine rejects an entity on a <code>GET</code>, <code>HEAD</code> or <code>CONNECT</code> request with a <code>ProcessingException</code>, before it sends the
+request.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_engine_options"><a class="anchor" href="#_engine_options"></a>54.4.2. Engine options</h4>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 28.5714%;">
+<col style="width: 42.8571%;">
+<col style="width: 28.5715%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Option</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>dev.resteasy.client.engine.http.version</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The HTTP version of each request. As a client property, the value is a <code>java.net.http.HttpClient.Version</code>, for example
+<code>HttpClient.Version.HTTP_1_1</code>, or the name of the constant. As a configuration value, use the name of the constant, for
+example <code>HTTP_1_1</code>. The engine ignores case in the name. If the engine cannot find the version, it logs a warning when
+the client is built and uses the default.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">HTTP/1.1 for <code>http</code> URIs; HTTP/2, negotiated with ALPN, for <code>https</code> URIs</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect3">
+<h4 id="_java_http_client_per_uri_ssl"><a class="anchor" href="#_java_http_client_per_uri_ssl"></a>54.4.3. Per-URI SSL contexts</h4>
+<div class="paragraph">
+<p>If you do not configure an <code>SSLContext</code>, a key store or a trust store on the builder, or disable the trust manager, and
+a <code>ClientConfigProvider</code> is available, the engine asks the provider for the <code>SSLContext</code> of each <code>https</code> target. In WildFly, Elytron provides a
+<code>ClientConfigProvider</code>. Requests to <code>http</code> URIs do not use the provider.</p>
+</div>
+<div class="paragraph">
+<p>The engine asks the provider for the <code>SSLContext</code> before it sends each <code>https</code> request, on the thread that sends the
+request. For a synchronous request, this is the calling thread. For an asynchronous request, it is a thread of the
+client executor. The URI the provider receives has the scheme, host and port of the request URI, and no path. A
+provider rule that matches the path, such as an Elytron <code>match-path</code> rule, therefore has no effect.</p>
+</div>
+<div class="paragraph">
+<p>The engine uses one Java HTTP Client for each <code>SSLContext</code> the provider returns, so a connection opened with one
+<code>SSLContext</code> is never used for a request with another. Each of these clients has its own cookie store, so the engine
+does not send a cookie received for a request with one <code>SSLContext</code> with a request that uses another. In WildFly,
+Elytron returns the <code>SSLContext</code> of the active <code>AuthenticationContext</code>. If two identities use different <code>SSLContext</code>
+instances, for example with different client certificates, a cookie such as a session cookie received for one identity
+is not sent for the other.</p>
+</div>
+<div class="paragraph">
+<p>When the engine uses the provider, <code>Client.getSslContext()</code> returns <code>null</code>, because no single <code>SSLContext</code> applies to
+the client.</p>
+</div>
+<div class="paragraph">
+<p>If you enable redirects, the Java HTTP Client follows each redirect with the client of the original request. A redirect
+to another host, for example from <code>a.example.com</code> to <code>b.example.com</code>, therefore uses the <code>SSLContext</code> of the original
+host. The engine checks the certificate of the other host with the trust store of that <code>SSLContext</code>, and sends its
+client certificate if the other host asks for one. If your provider returns different <code>SSLContext</code> instances for
+different hosts, do not enable redirects. Instead, read the <code>Location</code> header of the <code>3xx</code> response and send a new
+request to that URI.</p>
+</div>
+<div class="paragraph">
+<p>Return the same <code>SSLContext</code> instance for the same configuration. The engine keeps the client for each <code>SSLContext</code>
+instance until you close the <code>Client</code>. If the provider creates a new <code>SSLContext</code> on each call, each request creates a
+new Java HTTP Client with its own connections.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="java"><span class="directive">public</span> <span class="type">class</span> <span class="class">MyClientConfigProvider</span> <span class="directive">implements</span> ClientConfigProvider {
+    <span class="directive">private</span> <span class="directive">final</span> <span class="predefined-type">SSLContext</span> exampleApiContext = createExampleApiSSLContext();
+
+    <span class="annotation">@Override</span>
+    <span class="directive">public</span> <span class="predefined-type">SSLContext</span> getSSLContext(<span class="predefined-type">URI</span> uri) {
+        <span class="comment">// Return the same instance for the same target, so TLS sessions can be resumed</span>
+        <span class="keyword">if</span> (<span class="string"><span class="delimiter">&quot;</span><span class="content">api.example.com</span><span class="delimiter">&quot;</span></span>.equals(uri.getHost())) {
+            <span class="keyword">return</span> exampleApiContext;
+        }
+        <span class="keyword">return</span> <span class="predefined-constant">null</span>;
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If the provider returns <code>null</code>, the request uses the default <code>SSLContext</code> of the JVM. Register the provider in
+<code>META-INF/services/org.jboss.resteasy.client.jaxrs.spi.ClientConfigProvider</code>.</p>
+</div>
+<div class="paragraph">
+<p>RESTEasy also asks a provider for the credentials of each request that has no <code>Authorization</code> header, and it looks that
+provider up separately:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 37.5%;">
+<col style="width: 37.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Use</th>
+<th class="tableblock halign-left valign-top">Provider</th>
+<th class="tableblock halign-left valign-top">URI the provider receives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Credentials (<code>getUsername</code>, <code>getPassword</code>, <code>getBearerToken</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The first provider <code>ServiceLoader</code> finds</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The full request URI</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>SSLContext</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The provider with the lowest <code>@Priority</code> value</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The scheme, host and port of the request URI</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>If more than one provider is registered, the credentials and the <code>SSLContext</code> of a request can come from different
+providers. Register one provider.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_java_http_client_differences"><a class="anchor" href="#_java_http_client_differences"></a>54.4.4. Differences from the Apache HTTP Client engine</h4>
+<div class="paragraph">
+<p>If you move from the Apache HTTP Client 4 engine, check these differences.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 22.2222%;">
+<col style="width: 33.3333%;">
+<col style="width: 44.4445%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Behavior</th>
+<th class="tableblock halign-left valign-top">Apache HTTP Client 4 engine</th>
+<th class="tableblock halign-left valign-top">Java HTTP Client engine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Response header names</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">In the case the server sends</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">In lowercase. Header lookups, for example <code>Response.getHeaderString(&#8230;&#8203;)</code>, ignore case, so only code that compares
+the names in <code>getHeaders().keySet()</code> sees the difference.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Reason phrase</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">As the server sends it</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The reason phrase of the matching <code>Response.Status</code>. A status code with no <code>Response.Status</code> has no reason phrase.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Read timeout (<code>ClientBuilder.readTimeout(&#8230;&#8203;)</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The longest time between two reads</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The Java HTTP Client&#8217;s request timeout (<code>HttpRequest.Builder.timeout(&#8230;&#8203;)</code>), not a timeout between two reads. See
+the documentation of your Java runtime for what it covers. When the timeout expires, the engine throws a
+<code>ProcessingException</code> whose cause is a <code>TimeoutException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">HTTP/2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not supported</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Over TLS, negotiated with ALPN</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Redirects</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Followed for <code>GET</code> and <code>HEAD</code> requests</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A <code>301</code> or <code>302</code> changes <code>POST</code> to <code>GET</code>. A <code>303</code> changes the method to <code>GET</code>. A <code>307</code> or <code>308</code> keeps the method and
+sends the entity again. On a redirect to another origin, the engine does not send the <code>Authorization</code>, <code>Cookie</code>,
+<code>Origin</code>, <code>Referer</code> and <code>Host</code> headers. On Java 21 updates before 21.0.8, the engine sends these headers to the other
+origin, so use 21.0.8 or later if you follow redirects. With the default <code>jdk.httpclient.redirects.retrylimit</code> of 5,
+the engine follows at most 4 redirects and returns the next <code>3xx</code> response. A redirect without a <code>Location</code> header
+fails with a <code>ProcessingException</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Redirect to another host with an <code>SSLContext</code> from a <code>ClientConfigProvider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Uses the <code>SSLContext</code> the provider returns for the other host, because the engine asks the provider for each
+connection</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Uses the <code>SSLContext</code> of the original host. See <a href="#_java_http_client_per_uri_ssl">Per-URI SSL contexts</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Proxy</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>http</code> or <code>https</code> proxy scheme</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>http</code> proxy only. The engine ignores the <code>https</code> proxy scheme. Requests to <code>https</code> URIs pass through the proxy with
+<code>CONNECT</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SNI</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sent for host names that contain a dot. <code>ResteasyClientBuilder.sniHostNames(&#8230;&#8203;)</code> sets the names.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sent for every host name, including single-label names such as <code>localhost</code>. The engine uses the names from
+<code>sniHostNames(&#8230;&#8203;)</code> only for IP address hosts.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>HostnameVerificationPolicy</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WILDCARD</code> accepts partial wildcards such as <code>*host</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WILDCARD</code> and <code>STRICT</code> both use the Java HTTP Client&#8217;s HTTPS hostname verification, which rejects partial wildcards. The policy is
+deprecated; use <code>ClientBuilder.hostnameVerifier(&#8230;&#8203;)</code> instead.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Cookies with an <code>SSLContext</code> from a <code>ClientConfigProvider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One cookie store for the client</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One cookie store for each <code>SSLContext</code>. See <a href="#_java_http_client_per_uri_ssl">Per-URI SSL contexts</a>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The <code>Connection</code>, <code>Content-Length</code>, <code>Expect</code>, <code>Host</code> and <code>Upgrade</code> request headers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Passed to Apache HTTP Client</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not sent, except <code>Expect: 100-continue</code>, which the engine passes to the Java HTTP Client. The JVM-wide
+<code>jdk.httpclient.allowRestrictedHeaders</code> system property allows them, see <a href="#_java_http_client_jvm_settings">JVM-wide settings</a>.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The engine ignores these <code>ResteasyClientBuilder</code> settings, because the Java HTTP Client has no setting for one client
+that matches them. Another engine may apply them, see <a href="#_using_another_engine">Using another engine</a>. The closest replacement in this engine
+is a JVM-wide system property, see <a href="#_java_http_client_jvm_settings">JVM-wide settings</a>.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 28.5714%;">
+<col style="width: 71.4286%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"><code>ResteasyClientBuilder</code> setting</th>
+<th class="tableblock halign-left valign-top">Replacement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>connectionPoolSize(&#8230;&#8203;)</code>, <code>maxPooledPerRoute(&#8230;&#8203;)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.connectionPoolSize</code>. It limits the idle HTTP/1.1 connections of each client. It does not limit the
+connections in use, or the connections to one host.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>connectionTTL(&#8230;&#8203;)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.keepalive.timeout</code>. It closes a connection that has been idle for this time. It does not limit how
+long a connection stays in use.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>connectionCheckoutTimeout(&#8230;&#8203;)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">None. For HTTP/1.1, the client opens a new connection when no idle connection is available, so a request does not
+wait for one.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>disableAutomaticRetries()</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.disableRetryConnect</code>. It turns off the retry of a request whose connection failed. The client still
+retries a <code>GET</code> or <code>HEAD</code> request whose pooled connection was already closed.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>responseBufferSize(&#8230;&#8203;)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">None. The engine reads the response body as a stream. Call <code>Response.bufferEntity()</code> to buffer an entity.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The Java HTTP Client retries a request only when the server has not processed it: a <code>GET</code> or <code>HEAD</code> request whose pooled
+connection was already closed, or a request whose connection failed.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_java_http_client_jvm_settings"><a class="anchor" href="#_java_http_client_jvm_settings"></a>54.4.5. JVM-wide settings</h4>
+<div class="paragraph">
+<p>The Java HTTP Client reads its limits, its retry behavior and its logging from system properties. It reads each property once, when the JVM first uses the
+client, and the value applies to every <code>HttpClient</code> in the JVM. You cannot set a different value for one <code>Client</code>, and
+a value you set after the first request has no effect.</p>
+</div>
+<div class="paragraph">
+<p>In WildFly, every deployment shares these values. Set them in the server configuration, for example in
+<code>standalone.conf</code>, not in a deployment. If one deployment needs different limits, configure another engine for its
+clients, see <a href="#_using_another_engine">Using another engine</a>.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 40%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">System property</th>
+<th class="tableblock halign-left valign-top">What it sets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.connectionPoolSize</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The number of idle HTTP/1.1 connections each client keeps. <code>0</code>, the default, means no limit.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.keepalive.timeout</code>, <code>jdk.httpclient.keepalive.timeout.h2</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">How long, in seconds, an idle HTTP/1.1 or HTTP/2 connection stays open. The default is 30.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.maxstreams</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The number of concurrent streams on an HTTP/2 connection</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.connectionWindowSize</code>, <code>jdk.httpclient.windowsize</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The HTTP/2 flow-control window of a connection and of a stream</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.bufsize</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The size of the buffers the client reads into</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.http.maxHeaderSize</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The size of the response headers</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.redirects.retrylimit</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One more than the number of redirects the client follows. The default is 5.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.disableRetryConnect</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">If <code>true</code>, the client does not retry a request whose connection failed. The default is <code>false</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.enableAllMethodRetry</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">If <code>true</code>, the client also retries requests with a method that is not idempotent, such as <code>POST</code>. The default is
+<code>false</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.HttpClient.log</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">What the client logs, as a comma-separated list, for example <code>requests,headers</code>. The client logs to the
+<code>jdk.httpclient.HttpClient</code> logger. Use it instead of the <code>org.apache.http.wire</code> logger of the Apache HTTP Client
+engine.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jdk.httpclient.allowRestrictedHeaders</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The restricted request headers the client allows you to set</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The <code>java.net.http</code> module documentation of your Java runtime lists all properties and their defaults.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_using_another_engine"><a class="anchor" href="#_using_another_engine"></a>54.4.6. Using another engine</h4>
+<div class="paragraph">
+<p>You can replace the default engine in two ways:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Add an engine that registers a <code>ClientHttpEngineFactory</code> with <code>ServiceLoader</code>, such as the Vert.x engine, see
+<a href="#_vertx_client">Vertx Client Engine</a>. RESTEasy uses the registered factory with the lowest <code>@Priority</code> value, and uses the Java HTTP Client
+engine only if no factory is registered.</p>
+</li>
+<li>
+<p>Set an engine on the builder with <code>ResteasyClientBuilder.httpEngine(&#8230;&#8203;)</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>To keep the deprecated Apache HTTP Client 4 engine until it is removed, build it from the builder, so it uses the
+builder&#8217;s settings:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="java">ResteasyClientBuilder builder = (ResteasyClientBuilder) ClientBuilder.newBuilder()
+        .connectTimeout(<span class="integer">10</span>, <span class="predefined-type">TimeUnit</span>.SECONDS);
+ClientHttpEngine engine = <span class="keyword">new</span> ClientHttpEngineBuilder43().resteasyClientBuilder(builder).build();
+Client client = builder.httpEngine(engine).build();</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_apache_http_client_engine_deprecated"><a class="anchor" href="#_apache_http_client_engine_deprecated"></a>54.5. Apache HTTP Client Engine (Deprecated)</h3>
+<div class="paragraph">
+<p>The interface between the RESTEasy Client Framework and the network is defined by RESTEasy&#8217;s <code>ClientHttpEngine</code> interface.
 RESTEasy ships with multiple implementations of this interface.</p>
 </div>
 <div class="paragraph">
-<p>The default implementation is <code>ApacheHttpClient43Engine</code>, which uses version 4.3 of the <code>HttpClient</code> from the Apache <code>HttpComponents</code> project.</p>
+<p><code>ApacheHttpClient43Engine</code> uses version 4.3 of the <code>HttpClient</code> from the Apache <code>HttpComponents</code> project.
+It is deprecated and will be removed. RESTEasy uses it only if you configure it, see <a href="#_using_another_engine">Using another engine</a>.</p>
 </div>
 <div class="paragraph">
 <p><code>ApacheHttpAsyncClient4Engine</code>, instead, is built on top of <em>HttpAsyncClient</em> (still from the Apache <em>HttpComponents</em> project) with internally dispatches requests using a non-blocking IO model.</p>
@@ -14646,39 +15333,52 @@ RESTEasy ships with multiple implementations of this interface.</p>
 </div>
 <table class="tableblock frame-ends grid-all stretch">
 <colgroup>
-<col style="width: 50%;">
-<col style="width: 50%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
 </colgroup>
 <thead>
 <tr>
 <th class="tableblock halign-left valign-top">RESTEasy ClientHttpEngine implementations</th>
-<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Status</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">ApacheHttpClient43Engine (deprecated)</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Uses HttpComponents HttpClient 4.3+</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">JavaClientHttpEngine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Uses the Java HTTP Client, <code>java.net.http.HttpClient</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Current</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">ApacheHttpAsyncClient4Engine (deprecated)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ApacheHttpClient43Engine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Uses HttpComponents HttpClient 4.3+</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Deprecated</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ApacheHttpAsyncClient4Engine</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Uses HttpComponents HttpAsyncClient</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Deprecated</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">JettyClientEngine</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Uses Eclipse Jetty</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Current</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">ReactorNettyClientHttpEngine</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Uses Reactor Netty</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Current</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">VertxClientHttpEngine</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Uses Eclipse Vert.x</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Current</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">URLConnectionEngine</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Uses java.net.HttpURLConnection</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Current</p></td>
 </tr>
 </tbody>
 </table>
@@ -14786,18 +15486,10 @@ ApacheHttpClient43Engine engine = <span class="keyword">new</span> ApacheHttpCli
 </div>
 </div>
 <div class="sect3">
-<h4 id="_http_redirect"><a class="anchor" href="#_http_redirect"></a>54.3.1. HTTP redirect</h4>
+<h4 id="_http_redirect"><a class="anchor" href="#_http_redirect"></a>54.5.1. HTTP redirect</h4>
 <div class="paragraph">
-<p>The <code>ClientHttpEngine</code> implementations based on Apache <code>HttpClient</code> support HTTP redirection.
-The feature is disabled by default and has to be enabled by users explicitly.
-Either by setting up the following property:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p><code>dev.resteasy.client.follow.redirects</code></p>
-</li>
-</ul>
+<p>A client does not follow redirects unless you enable them for that client. Set the
+<code>dev.resteasy.client.follow.redirects</code> client property to <code>true</code>:</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -14805,18 +15497,20 @@ Either by setting up the following property:</p>
 </div>
 </div>
 <div class="paragraph">
-<p>or by explicitly calling the API method as following:</p>
+<p>Or call <code>ResteasyClientBuilder.setFollowRedirects(true)</code>:</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="CodeRay highlight"><code data-lang="java">ApacheHttpClient43Engine engine = <span class="keyword">new</span> ApacheHttpClient43Engine();
-engine.setFollowRedirects(<span class="predefined-constant">true</span>);
-Client client = ((ResteasyClientBuilder)ClientBuilder.newBuilder()).httpEngine(engine).build();</code></pre>
+<pre class="CodeRay highlight"><code data-lang="java">Client client = ((ResteasyClientBuilder) ClientBuilder.newBuilder()).setFollowRedirects(<span class="predefined-constant">true</span>).build();</code></pre>
 </div>
+</div>
+<div class="paragraph">
+<p>For the rules the Java HTTP Client engine follows, including which headers it sends to another origin, see
+<a href="#_java_http_client_differences">Differences from the Apache HTTP Client engine</a>.</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_https"><a class="anchor" href="#_https"></a>54.3.2. Configuring SSL</h4>
+<h4 id="_https"><a class="anchor" href="#_https"></a>54.5.2. Configuring SSL</h4>
 <div class="paragraph">
 <p>To enable SSL on client, a <code>ClientHttpEngine</code> containing a SSLContext can be created to build client as in the following example:</p>
 </div>
@@ -14892,7 +15586,7 @@ wanted, create your own <code>HostNameVerifier</code> instead of this policy set
 </div>
 </div>
 <div class="sect3">
-<h4 id="_http_proxy"><a class="anchor" href="#_http_proxy"></a>54.3.3. HTTP proxy</h4>
+<h4 id="_http_proxy"><a class="anchor" href="#_http_proxy"></a>54.5.3. HTTP proxy</h4>
 <div class="paragraph">
 <p>The <code>ClientHttpEngine</code> implementations based on Apache <code>HttpClient</code> support HTTP proxy.
 This feature can be enabled by setting specific properties on the builder:</p>
@@ -14917,7 +15611,7 @@ This feature can be enabled by setting specific properties on the builder:</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_apache_4_3"><a class="anchor" href="#_apache_4_3"></a>54.3.4. Apache HTTP Client 4.3 APIs</h4>
+<h4 id="_apache_4_3"><a class="anchor" href="#_apache_4_3"></a>54.5.4. Apache HTTP Client 4.3 APIs</h4>
 <div class="paragraph">
 <p>The RESTEasy Client framework automatically creates and properly configures the underlying Apache HTTP Client engine.
 When the <code>ApacheHttpClient43Engine</code> is manually created, though, the user can either let it build and use a default <code>HttpClient</code> instance or provide a custom one:</p>
@@ -15022,10 +15716,11 @@ With that the user is always responsible for calling <code>close()</code> as no 
 </div>
 </div>
 <div class="sect3">
-<h4 id="_apache_asynch"><a class="anchor" href="#_apache_asynch"></a>54.3.5. Asynchronous HTTP Request Processing</h4>
+<h4 id="_apache_asynch"><a class="anchor" href="#_apache_asynch"></a>54.5.5. Asynchronous HTTP Request Processing</h4>
 <div class="paragraph">
-<p>RESTEasy&#8217;s default async engine implementation class is <code>ApacheHttpAsyncClient4Engine</code>.
-It can be set as the active engine by calling method <code>useAsyncHttpEngine</code> in <code>ResteasyClientBuilder</code>.</p>
+<p>The default Java HTTP Client engine handles asynchronous requests itself, see <a href="#_java_http_client_engine">Java HTTP Client Engine</a>.
+<code>ApacheHttpAsyncClient4Engine</code> is the deprecated asynchronous Apache engine.
+<code>ResteasyClientBuilder.useAsyncHttpEngine()</code> selects the asynchronous engine of the engine factory in use.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -15098,7 +15793,7 @@ When using InvocationCallbacks, the response is always fully buffered in memory.
 </div>
 </div>
 <div class="sect3">
-<h4 id="_jetty_client"><a class="anchor" href="#_jetty_client"></a>54.3.6. Jetty Client Engine</h4>
+<h4 id="_jetty_client"><a class="anchor" href="#_jetty_client"></a>54.5.6. Jetty Client Engine</h4>
 <div class="paragraph">
 <p>RESTEasy provides an Eclipse Jetty-backed HTTP client engine with support for HTTP/1.1, HTTP/2, SSL/TLS, and asynchronous invocations.</p>
 </div>
@@ -15107,7 +15802,7 @@ When using InvocationCallbacks, the response is always fully buffered in memory.
 </div>
 </div>
 <div class="sect3">
-<h4 id="_vertx_client"><a class="anchor" href="#_vertx_client"></a>54.3.7. Vertx Client Engine</h4>
+<h4 id="_vertx_client"><a class="anchor" href="#_vertx_client"></a>54.5.7. Vertx Client Engine</h4>
 <div class="paragraph">
 <p>RESTEasy provides a Vert.x-backed HTTP client engine with support for HTTP/1.1, HTTP/2, SSL/TLS, and asynchronous invocations.</p>
 </div>
@@ -15116,7 +15811,7 @@ When using InvocationCallbacks, the response is always fully buffered in memory.
 </div>
 </div>
 <div class="sect3">
-<h4 id="_reactor_netty_client"><a class="anchor" href="#_reactor_netty_client"></a>54.3.8. Reactor Netty Client Engine</h4>
+<h4 id="_reactor_netty_client"><a class="anchor" href="#_reactor_netty_client"></a>54.5.8. Reactor Netty Client Engine</h4>
 <div class="paragraph">
 <p>Still as a drop in replacement, RESTEasy allows selecting a Reactor Netty based HTTP engine.
 The Reactor Netty implementation is newer and less tested, but can be a good choice if the user application is already depending on Netty and performs asynchronous client invocations.</p>
@@ -15187,13 +15882,13 @@ The packages and GAV&#8217;s have changed. The new package name is <code>dev.res
 </div>
 </div>
 <div class="sect2">
-<h3 id="_client_utilities"><a class="anchor" href="#_client_utilities"></a>54.4. Client Utilities</h3>
+<h3 id="_client_utilities"><a class="anchor" href="#_client_utilities"></a>54.6. Client Utilities</h3>
 <div class="paragraph">
 <p>The client utilities contain various client side helpers that can be registered on a client.
 These utilities do not require RESTEasy and can be used with any Jakarta RESTful Web Services implementation.</p>
 </div>
 <div class="sect3">
-<h4 id="_client_utilities_auth"><a class="anchor" href="#_client_utilities_auth"></a>54.4.1. Client Authentication</h4>
+<h4 id="_client_utilities_auth"><a class="anchor" href="#_client_utilities_auth"></a>54.6.1. Client Authentication</h4>
 <div class="paragraph">
 <p>The client authentication utilities can be used on a client when an endpoint requires authentication.
 Currently, BASIC and DIGEST authentication are supported.</p>
@@ -16880,17 +17575,17 @@ To use RESTEasy Undertow Container together with WADL support, add these three c
     <span class="tag">&lt;dependency&gt;</span>
         <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
         <span class="tag">&lt;artifactId&gt;</span>resteasy-wadl<span class="tag">&lt;/artifactId&gt;</span>
-        <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+        <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
     <span class="tag">&lt;/dependency&gt;</span>
     <span class="tag">&lt;dependency&gt;</span>
         <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
         <span class="tag">&lt;artifactId&gt;</span>resteasy-wadl-undertow-connector<span class="tag">&lt;/artifactId&gt;</span>
-        <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+        <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
     <span class="tag">&lt;/dependency&gt;</span>
     <span class="tag">&lt;dependency&gt;</span>
         <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
         <span class="tag">&lt;artifactId&gt;</span>resteasy-undertow<span class="tag">&lt;/artifactId&gt;</span>
-        <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+        <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
     <span class="tag">&lt;/dependency&gt;</span>
 <span class="tag">&lt;/dependencies&gt;</span></code></pre>
 </div>
@@ -17017,7 +17712,7 @@ To enable the tracing feature, add the following dependency in your project:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-tracing-api<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -17179,7 +17874,7 @@ The first choice is to use the jackson2 provider:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-jackson2-provider<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -17191,7 +17886,7 @@ The first choice is to use the jackson2 provider:</p>
 <pre class="CodeRay highlight"><code data-lang="xml"><span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>resteasy-json-binding-provider<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
 <span class="tag">&lt;/dependency&gt;</span></code></pre>
 </div>
 </div>
@@ -18211,7 +18906,7 @@ Note that Maven version 3.9.0 or higher is required to process BOM files.</p>
         <span class="tag">&lt;dependency&gt;</span>
             <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
             <span class="tag">&lt;artifactId&gt;</span>resteasy-bom<span class="tag">&lt;/artifactId&gt;</span>
-            <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;/version&gt;</span>
+            <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;/version&gt;</span>
             <span class="tag">&lt;type&gt;</span>pom<span class="tag">&lt;/type&gt;</span>
             <span class="tag">&lt;scope&gt;</span>import<span class="tag">&lt;/scope&gt;</span>
         <span class="tag">&lt;/dependency&gt;</span>
@@ -18241,7 +18936,7 @@ Note that Maven version 3.9.0 or higher is required to process BOM files.</p>
     <span class="tag">&lt;dependency&gt;</span>
         <span class="tag">&lt;groupId&gt;</span>org.jboss.resteasy<span class="tag">&lt;/groupId&gt;</span>
         <span class="tag">&lt;artifactId&gt;</span>resteasy-client<span class="tag">&lt;/artifactId&gt;</span>
-        <span class="tag">&lt;version&gt;</span>8.0.0.Alpha1<span class="tag">&lt;version&gt;</span>
+        <span class="tag">&lt;version&gt;</span>8.0.0.Alpha2<span class="tag">&lt;version&gt;</span>
     <span class="tag">&lt;/dependency&gt;</span>
 <span class="tag">&lt;/dependencies&gt;</span></code></pre>
 </div>
@@ -18264,28 +18959,7 @@ without a <code>beans.xml</code>. Resources are <code>@RequestScoped</code> by d
 <div class="sect2">
 <h3 id="_migration_8_deployment_failures"><a class="anchor" href="#_migration_8_deployment_failures"></a>63.1. Changes that fail the deployment</h3>
 <div class="sect3">
-<h4 id="_providers_declared_dependent"><a class="anchor" href="#_providers_declared_dependent"></a>63.1.1. Providers declared <code>@Dependent</code></h4>
-<div class="paragraph">
-<p>A provider class annotated with <code>@Provider</code> and explicitly declared <code>@Dependent</code> fails the deployment (RESTEASY010670).
-Providers are application singletons.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="CodeRay highlight"><code data-lang="java"><span class="annotation">@Provider</span>
-<span class="annotation">@Dependent</span> <span class="comment">// fails the deployment</span>
-<span class="directive">public</span> <span class="type">class</span> <span class="class">MyFilter</span> <span class="directive">implements</span> ContainerRequestFilter {
-    <span class="comment">// ...</span>
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Declare the provider <code>@ApplicationScoped</code> or <code>@Singleton</code>, or remove the scope annotation, as <code>@Provider</code> defaults to
-<code>@ApplicationScoped</code>. A provider class which declares type variables is excluded, as CDI requires it to be
-<code>@Dependent</code>.</p>
-</div>
-</div>
-<div class="sect3">
-<h4 id="_public_fields_of_normal_scoped_resources_and_providers"><a class="anchor" href="#_public_fields_of_normal_scoped_resources_and_providers"></a>63.1.2. Public fields of normal scoped resources and providers</h4>
+<h4 id="_public_fields_of_normal_scoped_resources_and_providers"><a class="anchor" href="#_public_fields_of_normal_scoped_resources_and_providers"></a>63.1.1. Public fields of normal scoped resources and providers</h4>
 <div class="paragraph">
 <p>A normal scoped bean must not declare a non-static public field. A resource or provider with such a field fails the
 deployment (e.g. <code>WELD-000075</code>), unless it declares <code>@Dependent</code> or <code>@Singleton</code>.</p>
@@ -18296,7 +18970,7 @@ constraint.</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_unsatisfied_injection_points_of_resources_and_providers"><a class="anchor" href="#_unsatisfied_injection_points_of_resources_and_providers"></a>63.1.3. Unsatisfied injection points of resources and providers</h4>
+<h4 id="_unsatisfied_injection_points_of_resources_and_providers"><a class="anchor" href="#_unsatisfied_injection_points_of_resources_and_providers"></a>63.1.2. Unsatisfied injection points of resources and providers</h4>
 <div class="paragraph">
 <p>A resource or provider in an archive with <code>bean-discovery-mode="annotated"</code>, or without a <code>beans.xml</code>, was not a CDI
 bean before, so CDI did not validate its injection points. An <code>@Inject</code> field without a matching bean was silently left
@@ -18323,15 +18997,17 @@ not a session bean, as its EJB annotations are ignored, and needs a bean definin
 </div>
 </div>
 <div class="sect3">
-<h4 id="_beans_for_jakarta_restful_web_services_context_types"><a class="anchor" href="#_beans_for_jakarta_restful_web_services_context_types"></a>63.1.4. Beans for Jakarta RESTful Web Services context types</h4>
+<h4 id="_beans_for_jakarta_restful_web_services_context_types"><a class="anchor" href="#_beans_for_jakarta_restful_web_services_context_types"></a>63.1.3. Beans for Jakarta RESTful Web Services context types</h4>
 <div class="paragraph">
 <p>RESTEasy provides the CDI beans for the Jakarta RESTful Web Services context types, e.g. <code>UriInfo</code>, <code>HttpHeaders</code> and <code>Sse</code>. A bean of
-the application for one of these types with the <code>@Default</code> or <code>@Context</code> qualifier, e.g. a producer method, fails the
-deployment (RESTEASY010660). Remove the bean, or give it a qualifier of its own.</p>
+the application for one of these types with the <code>@Default</code> or <code>@Context</code> qualifier, e.g. a producer method, is
+ambiguous with the bean RESTEasy provides, so an injection point which resolves it fails the deployment. The same
+applies to a bean of the application for the <code>Application</code>, other than the <code>Application</code> subclass itself. Remove the
+bean, or give it a qualifier of its own.</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_invalid_constraint_definitions_and_declarations"><a class="anchor" href="#_invalid_constraint_definitions_and_declarations"></a>63.1.5. Invalid constraint definitions and declarations</h4>
+<h4 id="_invalid_constraint_definitions_and_declarations"><a class="anchor" href="#_invalid_constraint_definitions_and_declarations"></a>63.1.4. Invalid constraint definitions and declarations</h4>
 <div class="paragraph">
 <p>The Jakarta Validation CDI integration inspects the constraints of resources during bean discovery. An invalid
 constraint definition, e.g. a constraint annotation without a <code>message</code> member, or an invalid constraint declaration,
@@ -18364,54 +19040,43 @@ only allows such a bean to be <code>@Dependent</code>.</p>
 </ul>
 </div>
 <div class="paragraph">
-<p>If such a class does not declare a scope itself, RESTEasy is lenient and logs a warning:</p>
+<p>If such a class does not declare a scope itself, RESTEasy is lenient: it uses the scope below and logs a warning, except
+for a provider which declares type variables.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
-<col style="width: 33.3333%;">
-<col style="width: 33.3333%;">
-<col style="width: 33.3334%;">
+<col style="width: 50%;">
+<col style="width: 50%;">
 </colgroup>
 <thead>
 <tr>
 <th class="tableblock halign-left valign-top">Class</th>
 <th class="tableblock halign-left valign-top">Scope used</th>
-<th class="tableblock halign-left valign-top">Warning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Unproxyable resource</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>@Dependent</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">RESTEASY011010</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Unproxyable provider</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>@Singleton</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">RESTEASY011005</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Resource or provider declaring type variables</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>@Dependent</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">RESTEASY011020</p></td>
 </tr>
 </tbody>
 </table>
 <div class="paragraph">
-<p>Declare <code>@Dependent</code> or <code>@Singleton</code> on the class to avoid the warning and to be portable. A class which explicitly
-declares a normal scope it cannot have fails the deployment, following the CDI rules.</p>
+<p>Declare the scope on the class to avoid the warning and to be portable. A class which declares a normal scope it cannot
+have fails, following the CDI rules: a class which declares type variables fails the deployment, and a class which
+cannot be proxied fails with an <code>UnproxyableResolutionException</code> when RESTEasy obtains it.</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_other_dependent_providers"><a class="anchor" href="#_other_dependent_providers"></a>63.2.2. Other <code>@Dependent</code> providers</h4>
-<div class="paragraph">
-<p>A provider whose CDI bean is <code>@Dependent</code> and which is not covered above logs a warning (RESTEASY011015) when it is
-registered, e.g. a provider class without <code>@Provider</code> declared <code>@Dependent</code>, or a provider created by a producer method
-without a scope. RESTEasy still creates a single instance of it. Declare a scope to avoid the warning.</p>
-</div>
-</div>
-<div class="sect3">
-<h4 id="_providers_without_provider_in_bean_discovery_modeall_archives"><a class="anchor" href="#_providers_without_provider_in_bean_discovery_modeall_archives"></a>63.2.3. Providers without <code>@Provider</code> in <code>bean-discovery-mode="all"</code> archives</h4>
+<h4 id="_providers_without_provider_in_bean_discovery_modeall_archives"><a class="anchor" href="#_providers_without_provider_in_bean_discovery_modeall_archives"></a>63.2.2. Providers without <code>@Provider</code> in <code>bean-discovery-mode="all"</code> archives</h4>
 <div class="paragraph">
 <p>In an archive with <code>bean-discovery-mode="all"</code>, a discovered class which implements a provider contract, is not
 annotated with <code>@Provider</code> and declares no scope is made <code>@ApplicationScoped</code>. It&#8217;s made <code>@Singleton</code> if it cannot be
@@ -18419,14 +19084,20 @@ proxied, or <code>@Dependent</code> if it declares type variables. Before, it wa
 </div>
 </div>
 <div class="sect3">
-<h4 id="_migration_8_bean_param"><a class="anchor" href="#_migration_8_bean_param"></a>63.2.4. <code>@BeanParam</code> classes</h4>
+<h4 id="_migration_8_bean_param"><a class="anchor" href="#_migration_8_bean_param"></a>63.2.3. <code>@BeanParam</code> classes</h4>
 <div class="paragraph">
-<p>A class used for a <code>@BeanParam</code> field, setter method or parameter of a resource, which is not a bean and has a
-no-argument or <code>@Inject</code> constructor, is made a <code>@Dependent</code> bean. CDI creates it and injects all its members, including
+<p>A class used for a <code>@BeanParam</code> field, setter method or parameter of a resource, which is not a bean, is made a
+<code>@Dependent</code> bean if it has a no-argument constructor, an <code>@Inject</code> constructor, or a public constructor whose parameters
+all have a parameter annotation, or <code>@Context</code> and a context type. CDI creates it and injects all its members, including
 <code>@Inject</code> members, which were not injected before.</p>
 </div>
 <div class="paragraph">
-<p>A <code>@BeanParam</code> class with a normal scope, e.g. <code>@RequestScoped</code>, logs a warning (RESTEASY011025). The injected instance
+<p>RESTEasy makes the class a bean with a portable extension, which a CDI Lite container does not run. With CDI Lite,
+declare a bean defining annotation such as <code>@Dependent</code> on the class, and <code>@Inject</code> on its constructor if it has no
+no-argument constructor.</p>
+</div>
+<div class="paragraph">
+<p>A <code>@BeanParam</code> class with a normal scope, e.g. <code>@RequestScoped</code>, logs a warning. The injected instance
 is a client proxy, whose fields do not hold the parameter values, e.g. when a <code>@Valid</code> class is validated. Declare
 <code>@Dependent</code> on the class instead.</p>
 </div>
@@ -18444,7 +19115,58 @@ after it was resumed, cancelled or timed out. The same applies to <code>@Depende
 </div>
 </div>
 <div class="sect3">
-<h4 id="_resource_instances_are_cdi_client_proxies"><a class="anchor" href="#_resource_instances_are_cdi_client_proxies"></a>63.3.2. Resource instances are CDI client proxies</h4>
+<h4 id="_dependent_providers_are_destroyed_when_the_deployment_stops"><a class="anchor" href="#_dependent_providers_are_destroyed_when_the_deployment_stops"></a>63.3.2. <code>@Dependent</code> providers are destroyed when the deployment stops</h4>
+<div class="paragraph">
+<p>A provider whose CDI bean is <code>@Dependent</code>, e.g. a <code>@Provider</code> class declared <code>@Dependent</code>, is created once for each
+deployment, even if it implements several provider contracts. RESTEasy destroys it, including its <code>@PreDestroy</code> method,
+when the deployment stops.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_classes_which_declare_inject"><a class="anchor" href="#_classes_which_declare_inject"></a>63.3.3. Classes which declare <code>@Inject</code></h4>
+<div class="paragraph">
+<p>If a resource, provider or <code>Application</code> subclass, or one of its superclasses, declares <code>@Inject</code> on any field, method
+or constructor, RESTEasy adds <code>@Inject</code> to none of its members and logs a warning naming the <code>@Context</code> and
+parameter-annotated members without <code>@Inject</code>. RESTEasy injects those members itself, not through CDI.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="java"><span class="annotation">@Path</span>(<span class="string"><span class="delimiter">&quot;</span><span class="content">/items</span><span class="delimiter">&quot;</span></span>)
+<span class="directive">public</span> <span class="type">class</span> <span class="class">ItemResource</span> {
+    <span class="annotation">@Inject</span>
+    ItemService service;
+
+    <span class="annotation">@Context</span> <span class="comment">// injected by RESTEasy, not CDI, and named in the warning</span>
+    UriInfo uriInfo;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Add <code>@Inject</code> to the members CDI should inject.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_resources_providers_and_application_subclasses_are_obtained_from_cdi"><a class="anchor" href="#_resources_providers_and_application_subclasses_are_obtained_from_cdi"></a>63.3.4. Resources, providers and <code>Application</code> subclasses are obtained from CDI</h4>
+<div class="paragraph">
+<p>RESTEasy obtains each resource, provider and <code>Application</code> subclass which is a CDI bean from CDI, whatever its scope.
+Before, RESTEasy created these classes itself, so CDI interceptors and decorators did not apply to them:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>A resource declared <code>@Singleton</code>.</p>
+</li>
+<li>
+<p>An <code>Application</code> subclass declared <code>@Dependent</code> or <code>@Singleton</code>.</p>
+</li>
+<li>
+<p>A provider without <code>@Provider</code> which declares a scope.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_resource_instances_are_cdi_client_proxies"><a class="anchor" href="#_resource_instances_are_cdi_client_proxies"></a>63.3.5. Resource instances are CDI client proxies</h4>
 <div class="paragraph">
 <p>The instance of a normal scoped resource that RESTEasy hands to the application, e.g. an element of
 <code>UriInfo.getMatchedResources()</code>, is the CDI client proxy. The proxy is an instance of the resource class, its
@@ -18463,7 +19185,7 @@ resource.getClass().getAnnotation(Path.class); <span class="comment">// null, @P
 </div>
 </div>
 <div class="sect3">
-<h4 id="_the_injected_application"><a class="anchor" href="#_the_injected_application"></a>63.3.3. The injected <code>Application</code></h4>
+<h4 id="_the_injected_application"><a class="anchor" href="#_the_injected_application"></a>63.3.6. The injected <code>Application</code></h4>
 <div class="paragraph">
 <p>An injected <code>Application</code>, e.g. a <code>@Context Application</code> field, delegates to the <code>Application</code> of the current request.
 It&#8217;s not an instance of the application&#8217;s <code>Application</code> subclass, so it cannot be cast to it. Inject the subclass
@@ -18482,7 +19204,7 @@ application.getConfig();                  <span class="comment">// works</span><
 </div>
 </div>
 <div class="sect3">
-<h4 id="_when_resource_instances_are_created"><a class="anchor" href="#_when_resource_instances_are_created"></a>63.3.4. When resource instances are created</h4>
+<h4 id="_when_resource_instances_are_created"><a class="anchor" href="#_when_resource_instances_are_created"></a>63.3.7. When resource instances are created</h4>
 <div class="paragraph">
 <p>The instance of a normal scoped resource is created after the request filters were invoked and before the parameters
 of the resource method are injected. Its <code>@PostConstruct</code> method is invoked before the entity is read, i.e. before
@@ -18490,7 +19212,7 @@ reader interceptors and message body readers are invoked.</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_validation_2"><a class="anchor" href="#_validation_2"></a>63.3.5. Validation</h4>
+<h4 id="_validation_2"><a class="anchor" href="#_validation_2"></a>63.3.8. Validation</h4>
 <div class="paragraph">
 <p>Resources created by CDI are validated as before: RESTEasy validates the resource instance (fields, property getters
 and class level constraints), then the parameters of the resource method, and reports the violations together. The
@@ -18519,28 +19241,175 @@ bean, is not validated. Other sub-resources are validated.</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_completioncallback_on_client_disconnect"><a class="anchor" href="#_completioncallback_on_client_disconnect"></a>63.3.6. <code>CompletionCallback</code> on client disconnect</h4>
+<h4 id="_contextinjector_is_deprecated"><a class="anchor" href="#_contextinjector_is_deprecated"></a>63.3.9. <code>ContextInjector</code> is deprecated</h4>
+<div class="paragraph">
+<p><code>org.jboss.resteasy.spi.ContextInjector</code> is deprecated for removal. RESTEasy does not resolve an asynchronous
+<code>ContextInjector</code> for the fields and setter methods of a component that CDI creates, so a <code>@Context Foo</code> field resolved
+by an asynchronous <code>ContextInjector</code> is <code>null</code>.</p>
+</div>
+<div class="paragraph">
+<p>A constructor which declares a <code>@Context</code> parameter of a type resolved by a <code>ContextInjector</code>, e.g. <code>@Context Foo</code>,
+together with a Jakarta RESTful Web Services context type, e.g. <code>@Context UriInfo</code>, fails the deployment (e.g. <code>WELD-001408</code>). RESTEasy
+adds <code>@Inject</code> to the constructor because of the context type, and no CDI bean resolves <code>Foo</code>.</p>
+</div>
+<div class="paragraph">
+<p>Use a CDI producer method instead, see <a href="#_async_injection_cdi_producer">Replacing a ContextInjector with a CDI producer</a>.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_completioncallback_on_client_disconnect"><a class="anchor" href="#_completioncallback_on_client_disconnect"></a>63.3.10. <code>CompletionCallback</code> on client disconnect</h4>
 <div class="paragraph">
 <p>In a servlet container, the registered <code>CompletionCallback</code> instances are invoked, with the failure, when the
 asynchronous processing ends because of an error, e.g. the client closed the connection.</p>
 </div>
 </div>
 <div class="sect3">
-<h4 id="_known_limitation"><a class="anchor" href="#_known_limitation"></a>63.3.7. Known limitation</h4>
+<h4 id="_known_limitation"><a class="anchor" href="#_known_limitation"></a>63.3.11. Known limitation</h4>
 <div class="paragraph">
 <p>Per-request objects created outside resources, e.g. <code>AsyncResponse.register(Class)</code> callbacks, classes returned from
 sub-resource locators and <code>@Form</code> or <code>@Query</code> classes, which are <code>@Dependent</code> CDI beans are not destroyed, so their
 <code>@PreDestroy</code> methods are not invoked. This is the same as in RESTEasy 7.</p>
 </div>
 </div>
+<div class="sect3">
+<h4 id="_role_based_security_is_enabled_by_default"><a class="anchor" href="#_role_based_security_is_enabled_by_default"></a>63.3.12. Role-based security is enabled by default</h4>
+<div class="paragraph">
+<p>In previous releases the <code>@RolesAllowed</code>, <code>@PermitAll</code> and <code>@DenyAll</code> annotations on Jakarta RESTful Web Services resources were silently ignored unless <code>resteasy.role.based.security</code> was explicitly set to <code>true</code>.
+Starting with RESTEasy 8 the default value of <code>resteasy.role.based.security</code> is <code>true</code>, so these annotations are enforced without any configuration.</p>
+</div>
+<div class="paragraph">
+<p>Deployments that carry these annotations but never enabled the parameter will now start rejecting requests that do not satisfy them.
+A failed role check results in a 403 (Forbidden) response.
+Resources without these annotations are not affected.</p>
+</div>
+<div class="paragraph">
+<p>To restore the previous behavior, set <code>resteasy.role.based.security</code> to <code>false</code>.
+If it is <code>false</code> and one of the annotations is found on a resource class, RESTEasy logs the warning <code>RESTEASY002430</code> once to indicate that the annotations are being ignored.</p>
+</div>
+</div>
 </div>
 <div class="sect2">
-<h3 id="_migration_8_configuration"><a class="anchor" href="#_migration_8_configuration"></a>63.4. Configuration</h3>
+<h3 id="_migration_8_client"><a class="anchor" href="#_migration_8_client"></a>63.4. Client</h3>
+<div class="paragraph">
+<p>RESTEasy 8 sends client requests with the Java HTTP Client, <code>java.net.http.HttpClient</code>, see
+<a href="#_java_http_client_engine">Java HTTP Client Engine</a>. The Apache HTTP Client 4 engines are deprecated and will be removed. RESTEasy uses them
+only if you configure them.</p>
+</div>
+<div class="paragraph">
+<p>Most clients need no change. Check your code for these differences, which <a href="#_java_http_client_differences">Differences from the Apache HTTP Client engine</a> describes in
+full:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Response header names are in lowercase. Header lookups ignore case.</p>
+</li>
+<li>
+<p><code>getStatusInfo().getReasonPhrase()</code> returns the standard phrase for the status code, not the one the server sent.</p>
+</li>
+<li>
+<p><code>readTimeout(&#8230;&#8203;)</code> sets the Java HTTP Client&#8217;s request timeout (<code>HttpRequest.Builder.timeout(&#8230;&#8203;)</code>), not a timeout between
+two reads. See the documentation of your Java runtime for what it covers.</p>
+</li>
+<li>
+<p>The request path is sent as you build it. Apache HttpClient 4 removed empty segments from the path, so a URI
+built as <code>base + "/items"</code> from a <code>base</code> that ends in <code>/</code> was sent as <code>/items</code>. The Java HTTP Client sends <code>//items</code>,
+which may not match a resource. Build URIs with <code>WebTarget.path(&#8230;&#8203;)</code>, which joins segments with one <code>/</code>, or check
+that concatenated URIs do not contain <code>//</code>.</p>
+</li>
+<li>
+<p>Requests over TLS can use HTTP/2.</p>
+</li>
+<li>
+<p>Redirects follow the Java HTTP Client&#8217;s rules. For example, a <code>307</code> resends a <code>POST</code> with its entity. On a redirect
+to another origin, Java 21.0.8 and later do not send the <code>Authorization</code>, <code>Cookie</code>, <code>Origin</code>, <code>Referer</code> and <code>Host</code>
+headers. Earlier Java 21 updates send them to the other origin, so use 21.0.8 or later if you follow redirects.</p>
+</li>
+<li>
+<p>The <code>https</code> proxy scheme is not supported.</p>
+</li>
+<li>
+<p>SNI is sent for single-label host names such as <code>localhost</code>, and <code>sniHostNames(&#8230;&#8203;)</code> applies only to IP address
+hosts.</p>
+</li>
+<li>
+<p><code>HostnameVerificationPolicy.WILDCARD</code> rejects partial wildcards such as <code>*host</code>.</p>
+</li>
+<li>
+<p>An entity on a <code>GET</code>, <code>HEAD</code> or <code>CONNECT</code> request fails with a <code>ProcessingException</code>.</p>
+</li>
+<li>
+<p><code>connectionPoolSize(&#8230;&#8203;)</code>, <code>maxPooledPerRoute(&#8230;&#8203;)</code>, <code>connectionTTL(&#8230;&#8203;)</code>, <code>connectionCheckoutTimeout(&#8230;&#8203;)</code>,
+<code>responseBufferSize(&#8230;&#8203;)</code> and <code>disableAutomaticRetries()</code> have no effect with the Java HTTP Client engine. Another
+engine may apply them. See <a href="#_java_http_client_differences">Differences from the Apache HTTP Client engine</a> for the JVM-wide system properties that replace some of
+them.</p>
+</li>
+<li>
+<p>The number of open connections is not limited. The Apache HTTP Client 4 engine opened at most 50 connections for each
+client by default, so a burst of asynchronous requests waited for a free connection. The Java HTTP Client engine opens
+a connection for each HTTP/1.1 request in flight. If a burst of asynchronous requests can overload a server, limit the
+requests your application sends at the same time, or use another engine.</p>
+</li>
+<li>
+<p>With a <code>ClientConfigProvider</code>, such as Elytron in WildFly, the engine keeps a separate cookie store for each
+<code>SSLContext</code> from the provider. A cookie received with one <code>SSLContext</code> is not sent with a request that uses another.</p>
+</li>
+<li>
+<p>RESTEasy closes the <code>Response</code> passed to <code>InvocationCallback.completed(&#8230;&#8203;)</code> or <code>failed(&#8230;&#8203;)</code> after the method
+returns, with every engine. Read the entity inside the callback. <code>failed(&#8230;&#8203;)</code> receives the exception itself, not a
+<code>CompletionException</code>.</p>
+</li>
+<li>
+<p>An asynchronous request runs as two tasks on the client executor. The first task runs the request filters before the
+request is sent. The second task runs the response filters, the <code>MessageBodyReader</code> and the <code>InvocationCallback</code> when
+the response arrives. The two tasks can run on different threads:</p>
+<div class="ulist">
+<ul>
+<li>
+<p>A <code>ThreadLocal</code> set in a <code>ClientRequestFilter</code> is not visible in a <code>ClientResponseFilter</code>. Use
+<code>ClientRequestContext.setProperty(&#8230;&#8203;)</code> to pass data from the request filter to the response filter.</p>
+</li>
+<li>
+<p>RESTEasy captures each <code>ThreadContext</code> once, on the thread that sends the request, then pushes and resets it once for
+each task. If your <code>ThreadContext</code> starts something in <code>push()</code> and ends it in <code>reset()</code>, it does so twice for each
+request.</p>
+</li>
+<li>
+<p>Do not block a thread of the client executor while you wait for an asynchronous result, see
+<a href="#_java_http_client_engine">Java HTTP Client Engine</a>.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>If a thread is interrupted while it sends a synchronous request, the request fails with a <code>ProcessingException</code> whose
+cause is an <code>InterruptedException</code>, and the interrupt status of the thread is set. The Apache HTTP Client 4 engine
+ignored the interrupt and completed the request. Code that interrupts a thread to stop it, for example
+<code>ExecutorService.shutdownNow()</code> or <code>Future.cancel(true)</code>, stops the request.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The Java HTTP Client reads its limits, such as the maximum header size and the HTTP/2 window sizes, from JVM-wide system
+properties. In WildFly, every deployment shares them, see <a href="#_java_http_client_jvm_settings">JVM-wide settings</a>.</p>
+</div>
+<div class="paragraph">
+<p><code>ResteasyClientBuilder.HostnameVerificationPolicy</code>, <code>hostnameVerification(&#8230;&#8203;)</code> and <code>getHostnameVerification()</code> are
+deprecated for removal. Use <code>ClientBuilder.hostnameVerifier(&#8230;&#8203;)</code> instead. To replace <code>ANY</code>, set a <code>HostnameVerifier</code>
+which accepts every host name. To replace <code>WILDCARD</code> or <code>STRICT</code>, set nothing.</p>
+</div>
+<div class="paragraph">
+<p>To keep the Apache HTTP Client 4 engine until it is removed, see <a href="#_using_another_engine">Using another engine</a>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_migration_8_configuration"><a class="anchor" href="#_migration_8_configuration"></a>63.5. Configuration</h3>
 <div class="ulist">
 <ul>
 <li>
 <p><code>dev.resteasy.cdi.enhanced.enabled</code> has been removed. The CDI integration, including the injection of <code>@Context</code> and
-<code>@*Param</code> annotated members through CDI, can no longer be disabled.</p>
+<code>@*Param</code> annotated members through CDI, can no longer be disabled. See <a href="#_cdi_members_without_inject">Members without <code>@Inject</code></a> for the members
+RESTEasy adds <code>@Inject</code> to.</p>
 </li>
 <li>
 <p><code>resteasy.proxy.implement.all.interfaces</code> is deprecated.</p>
@@ -18549,7 +19418,7 @@ sub-resource locators and <code>@Form</code> or <code>@Query</code> classes, whi
 </div>
 </div>
 <div class="sect2">
-<h3 id="_migration_8_requirements"><a class="anchor" href="#_migration_8_requirements"></a>63.5. Requirements</h3>
+<h3 id="_migration_8_requirements"><a class="anchor" href="#_migration_8_requirements"></a>63.6. Requirements</h3>
 <div class="paragraph">
 <p>RESTEasy 8 requires Java SE 21 or later.</p>
 </div>
@@ -18561,7 +19430,7 @@ To use another Jakarta Validation provider, exclude these dependencies and add t
 </div>
 </div>
 <div class="sect2">
-<h3 id="_migration_8_spi"><a class="anchor" href="#_migration_8_spi"></a>63.6. Changes for integrations</h3>
+<h3 id="_migration_8_spi"><a class="anchor" href="#_migration_8_spi"></a>63.7. Changes for integrations</h3>
 <div class="paragraph">
 <p>Applications are not affected by these changes. They concern integrations of RESTEasy, e.g. a runtime such as Quarkus,
 or a custom <code>InjectorFactory</code> or <code>GeneralValidatorCDI</code> implementation.</p>
@@ -18603,6 +19472,33 @@ implementation returning <code>true</code> for all classes validates resources c
 </li>
 <li>
 <p><code>resteasy-validator-provider</code> no longer depends on <code>resteasy-cdi</code> or the CDI API.</p>
+</li>
+<li>
+<p><code>ResteasyParamCdiExtension</code> is removed. The build compatible extension <code>ResteasyBuildCompatibleExtension</code> assigns the
+default scopes, adds <code>@Inject</code> to members and constructors, and registers the parameter annotations as qualifiers with
+their beans. The portable extension <code>ResteasyCdiExtension</code> keeps the support for session beans, the
+<code>JaxrsInjectionTarget</code>, the beans for the Servlet types and the <code>@BeanParam</code> classes which are not beans.</p>
+</li>
+<li>
+<p><code>ResteasyCdiExtension.observeResources(&#8230;&#8203;)</code>, <code>observeProviders(&#8230;&#8203;)</code> and <code>observeApplications(&#8230;&#8203;)</code> only make
+stateless and singleton session beans <code>@Dependent</code>. A subclass which overrides them to assign a default scope must
+remove the override.</p>
+</li>
+<li>
+<p><code>ResteasyCdiExtension.isCDIActive()</code> is removed.</p>
+</li>
+<li>
+<p><code>ResteasyBeanContainer</code> is no longer public.</p>
+</li>
+<li>
+<p>The constructor of <code>CdiConstructorInjector</code> is no longer public. <code>CdiInjectorFactory.cdiConstructor(Class)</code> is
+replaced by <code>cdiConstructor(Class, ResteasyProviderFactory)</code>, which is the protected method to override.</p>
+</li>
+<li>
+<p><code>ResteasyProviderFactory</code> has the abstract methods <code>addCloseable(AutoCloseable)</code> and <code>close()</code>. A factory closes the
+objects added to it when it is closed, and <code>ResteasyDeploymentImpl.stop()</code> closes the deployment&#8217;s factory, which
+destroys its <code>@Dependent</code> providers. A subclass which does not extend <code>ResteasyProviderFactoryImpl</code> or
+<code>ResteasyProviderFactoryDelegate</code> must implement them.</p>
 </li>
 </ul>
 </div>
@@ -19042,8 +19938,8 @@ ResteayClientBuilder builder = (ResteasyClientBuilder)ClientBuilder.newBuilder()
 </div>
 <div id="footer">
 <div id="footer-text">
-Version 8.0.0.Alpha1<br>
-Last updated 2026-11-09 07:57:23 -0800
+Version 8.0.0.Alpha2<br>
+Last updated 2026-12-11 08:28:24 -0800
 </div>
 </div>
 </body>
